@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { Avatar, Divider, List, Image } from 'antd';
 import { useEffect, useState } from 'react';
 
-interface Ingredient {
+interface ingredients {
   ingredient: string;
   description: string;
   image: string;
@@ -16,7 +16,7 @@ interface Recipe {
   description: string;
   difficulty: number;
   image?: string;
-  ingredients: Ingredient[];
+  recipeIngredients: ingredients[];
   prepare: string[];
   createdAt: string;
   updatedAt: string;
@@ -30,7 +30,7 @@ export default function Recipes() {
   useEffect(() => {
     const fetchRecipe = async () => {
       try {
-        const response = await fetch(`http://localhost:3001/recipes/${id}`, {
+        const response = await fetch(`http://localhost:8080/v1/recipes/${id}`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
@@ -73,7 +73,7 @@ export default function Recipes() {
       <div>
         <List
           itemLayout="horizontal"
-          dataSource={recipeData?.ingredients}
+          dataSource={recipeData?.recipeIngredients}
           renderItem={item => (
             <List.Item>
               <List.Item.Meta
