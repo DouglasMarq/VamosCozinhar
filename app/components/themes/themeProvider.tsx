@@ -1,6 +1,12 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { ConfigProvider, theme } from 'antd';
 
 type ThemeMode = 'light' | 'dark';
@@ -17,37 +23,44 @@ const ThemeContext = createContext<ThemeContextProps>({
 
 export const useTheme = () => useContext(ThemeContext);
 
+const STORAGE_KEY = 'theme';
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeMode, setThemeMode] = useState<ThemeMode>('light');
 
-  // Check for saved theme preference or system preference on mount
   useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') as ThemeMode | null;
-    if (savedTheme) {
-      setThemeMode(savedTheme);
+    const saved = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
+    if (saved === 'light' || saved === 'dark') {
+      setThemeMode(saved);
     } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
       setThemeMode('dark');
     }
   }, []);
 
-  // Update localStorage when theme changes
   useEffect(() => {
-    localStorage.setItem('theme', themeMode);
-    // Optional: Update document body class for additional styling
-    document.body.dataset.theme = themeMode;
+    localStorage.setItem(STORAGE_KEY, themeMode);
+    document.documentElement.dataset.theme = themeMode;
   }, [themeMode]);
 
-  const toggleTheme = () => {
-    setThemeMode(prev => (prev === 'light' ? 'dark' : 'light'));
-  };
+  const value = useMemo(
+    () => ({
+      themeMode,
+      toggleTheme: () =>
+        setThemeMode(prev => (prev === 'light' ? 'dark' : 'light')),
+    }),
+    [themeMode]
+  );
 
   return (
-    <ThemeContext.Provider value={{ themeMode, toggleTheme }}>
+    <ThemeContext.Provider value={value}>
       <ConfigProvider
         theme={{
           algorithm:
             themeMode === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
-          // You can add additional customizations here
+          token: {
+            colorPrimary: '#f59e0b',
+            borderRadius: 10,
+          },
         }}
       >
         {children}

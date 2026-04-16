@@ -2,105 +2,68 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { serverApi } from '@/lib/api-server';
+import type { LoginResponse, UserResponse } from '@/types/auth';
 
 type LoginCredentials = {
   email: string;
   password: string;
 };
 
-type Response = {
-  accessToken: string;
-  refreshToken: string;
-};
-
 export async function login(credentials: LoginCredentials) {
   try {
-    const response = await fetch('http://localhost:8080/v1/auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(credentials),
-    });
+    const response = await serverApi.post('/auth/login', credentials);
 
     if (!response.ok) {
-      if (response.status === 403)
+      if (response.status === 401) {
         return {
-          success: false,
-          error: 'Email is not registered or the password is incorrect.',
+          success: false as const,
+          error: 'E-mail ou senha inválidos.',
         };
-      const errorData = await response.json();
-      return { success: false, error: errorData.message || 'Login failed' };
+      }
+      const errorData = await response.json().catch(() => ({}));
+      return {
+        success: false as const,
+        error: errorData.message || 'Falha no login',
+      };
     }
 
-    const data: Response = await response.json();
-
+    const data: LoginResponse = await response.json();
     const cookieStore = await cookies();
-    cookieStore.set('accessToken', data.accessToken, {
+    cookieStore.set('accessToken', data.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      maxAge: 60 * 60 * 24 * 7, // 1 week
+      maxAge: data.expiresInSeconds,
       path: '/',
       sameSite: 'strict',
     });
 
-    cookieStore.set('refreshToken', data.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 60 * 60 * 24 * 7, // 1 week
-      path: '/',
-      sameSite: 'strict',
-    });
-
-    return { success: true, accessToken: data.accessToken };
-  } catch (error) {
-    console.error('Login error:', error);
-    return { success: false, error: 'An unexpected error occurred' };
+    return { success: true as const, user: data.user };
+  } catch {
+    return { success: false as const, error: 'Ocorreu um erro inesperado' };
   }
 }
 
 export async function logout() {
   const cookieStore = await cookies();
-
   cookieStore.delete('accessToken');
-  cookieStore.delete('refreshToken');
-
   redirect('/login');
 }
 
 export async function getAuthStatus() {
   const cookieStore = await cookies();
-  const authToken = cookieStore.get('accessToken');
-
-  return {
-    isAuthenticated: !!authToken,
-    userId: cookieStore.get('userId')?.value,
-  };
+  return { isAuthenticated: !!cookieStore.get('accessToken') };
 }
 
-export async function getCurrentUser() {
+export async function fetchCurrentUser(): Promise<UserResponse | null> {
   const cookieStore = await cookies();
-  const authToken = cookieStore.get('accessToken')?.value;
+  if (!cookieStore.get('accessToken')) return null;
 
-  if (!authToken) {
-    return null;
-  }
+  const res = await serverApi.get('/auth/me', {
+    cache: 'no-store',
+    auth: true,
+  });
 
-  try {
-    // Call your API to get the current user's information
-    const response = await fetch('https://your-api-endpoint/me', {
-      headers: {
-        Authorization: `Bearer ${authToken}`,
-      },
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return response.json();
-  } catch (error) {
-    console.error('Error fetching current user:', error);
-    return null;
-  }
+  if (!res.ok) return null;
+  return res.json();
 }

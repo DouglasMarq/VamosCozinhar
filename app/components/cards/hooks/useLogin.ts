@@ -2,35 +2,34 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { login } from '@/app/actions/auth';
 import { message } from 'antd';
+import { login } from '@/app/actions/auth';
+
+type LoginValues = { email: string; password: string };
 
 const useLogin = () => {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  function redirectToRegister() {
-    router.push('/register');
-  }
-
-  async function handleSubmit(values: { email: string; password: string }) {
+  async function handleSubmit(values: LoginValues) {
     setIsLoading(true);
 
     try {
       const result = await login(values);
 
-      if (result.success) router.push('/dashboard');
-
-      if (!result.success) message.error(result.error || 'Login failed');
-    } catch (error) {
-      console.error('Login submission error:', error);
-      message.error('An unexpected error occurred');
+      if (result.success) {
+        router.push('/dashboard');
+      } else {
+        message.error(result.error || 'Falha no login');
+      }
+    } catch {
+      message.error('Ocorreu um erro inesperado');
     }
 
     setIsLoading(false);
   }
 
-  return { handleSubmit, isLoading, redirectToRegister };
+  return { handleSubmit, isLoading };
 };
 
 export default useLogin;

@@ -1,20 +1,20 @@
 'use client';
 
-import React from 'react';
-import { useTheme } from './themeProvider';
+import { Button } from 'antd';
 import { MoonFilled, SunFilled } from '@ant-design/icons';
-import Button from '@/app/components/button';
+import { useTheme } from './themeProvider';
 
 export function ThemeToggle() {
   const { themeMode, toggleTheme } = useTheme();
+  const isDark = themeMode === 'dark';
 
   return (
     <Button
       type="text"
-      action={toggleTheme}
-      aria-label={`Switch to ${themeMode === 'dark' ? 'light' : 'dark'} mode`}
-    >
-      {themeMode === 'dark' ? <SunFilled /> : <MoonFilled />}
-    </Button>
+      shape="circle"
+      onClick={toggleTheme}
+      aria-label={`Alternar para modo ${isDark ? 'claro' : 'escuro'}`}
+      icon={isDark ? <SunFilled /> : <MoonFilled />}
+    />
   );
 }

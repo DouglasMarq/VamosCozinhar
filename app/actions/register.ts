@@ -1,32 +1,42 @@
 'use server';
 
-// import { redirect } from 'next/navigation';
+import { serverApi } from '@/lib/api-server';
+import type { UserResponse } from '@/types/auth';
 
 type RegisterCredentials = {
   name: string;
   email: string;
   password: string;
-  confirmPassword: string;
 };
 
 export async function register(credentials: RegisterCredentials) {
   try {
-    const response = await fetch('http://localhost:8080/v1/register', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(credentials),
-    });
+    const response = await serverApi.post('/auth/register', credentials);
 
     if (!response.ok) {
-      const errorData = await response.json();
-      return { success: false, error: errorData.message || 'Register failed' };
+      if (response.status === 409) {
+        return {
+          success: false as const,
+          error: 'E-mail já cadastrado.',
+        };
+      }
+      if (response.status === 400) {
+        const errorData = await response.json().catch(() => ({}));
+        return {
+          success: false as const,
+          error: errorData.message || 'Dados inválidos.',
+        };
+      }
+      const errorData = await response.json().catch(() => ({}));
+      return {
+        success: false as const,
+        error: errorData.message || 'Falha no cadastro',
+      };
     }
 
-    return { success: true };
-  } catch (error) {
-    console.error('Register error:', error);
-    return { success: false, error: 'An unexpected error occurred' };
+    const user: UserResponse = await response.json();
+    return { success: true as const, user };
+  } catch {
+    return { success: false as const, error: 'Ocorreu um erro inesperado' };
   }
 }

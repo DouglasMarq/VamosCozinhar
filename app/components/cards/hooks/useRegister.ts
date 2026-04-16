@@ -5,77 +5,36 @@ import { useRouter } from 'next/navigation';
 import { message } from 'antd';
 import { register } from '@/app/actions/register';
 
+type RegisterValues = {
+  name: string;
+  email: string;
+  password: string;
+};
+
 const useRegister = () => {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  function redirectToLogin() {
-    router.push('/login');
-  }
-
-  function checkForFields(values: {
-    name: string;
-    email: string;
-    password: string;
-    confirmPassword: string;
-  }) {
-    if (!values.name?.trim())
-      return { success: false, messageValidation: 'Name is required' };
-
-    if (!values.email?.trim())
-      return { success: false, messageValidation: 'Email is required' };
-
-    if (!values.password?.trim())
-      return { success: false, messageValidation: 'Password is required' };
-
-    if (!values.confirmPassword?.trim())
-      return {
-        success: false,
-        messageValidation: 'Password Confirmation is required',
-      };
-
-    return { success: true };
-  }
-
-  async function handleSubmit(values: {
-    name: string;
-    email: string;
-    password: string;
-    confirmPassword: string;
-  }) {
+  async function handleSubmit(values: RegisterValues) {
     setIsLoading(true);
-
-    const { success, messageValidation } = checkForFields(values);
-
-    if (!success) {
-      message.error(messageValidation);
-      setIsLoading(false);
-      return;
-    }
-
-    if (values.password !== values.confirmPassword) {
-      message.error('Passwords do not match');
-      setIsLoading(false);
-      return;
-    }
 
     try {
       const result = await register(values);
 
-      if (result.success) router.push('/login');
-    } catch (error) {
-      console.error('Register submission error:', error);
-      message.error('An unexpected error occurred');
+      if (result.success) {
+        message.success('Conta criada. Faça login para continuar.');
+        router.push('/login');
+      } else {
+        message.error(result.error || 'Falha no cadastro');
+      }
+    } catch {
+      message.error('Ocorreu um erro inesperado');
     }
 
     setIsLoading(false);
   }
 
-  return {
-    isLoading,
-    redirectToLogin,
-    handleSubmit,
-  };
+  return { isLoading, handleSubmit };
 };
 
 export default useRegister;

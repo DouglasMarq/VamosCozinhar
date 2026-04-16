@@ -1,62 +1,81 @@
 'use client';
 
-import { Card, Input, Form } from 'antd';
+import Link from 'next/link';
+import { Input, Form, Button } from 'antd';
 import useRegister from '@/app/components/cards/hooks/useRegister';
-import Button from '@/app/components/button';
 
 export default function RegisterCard() {
-  const { handleSubmit, redirectToLogin, isLoading } = useRegister();
+  const { handleSubmit, isLoading } = useRegister();
 
   return (
-    <div className="p-4 min-h-screen flex items-center justify-center">
-      <Card className="w-full max-w-xs sm:max-w-sm md:max-w-md shadow-lg">
-        <h2 className="text-xl font-semibold mb-4">Register</h2>
-        <Form onFinish={handleSubmit} layout="vertical">
-          <Form.Item
-            name="name"
-            label="Name"
-            rules={[{ message: 'Please enter your name' }]}
+    <div className="mx-auto flex w-full max-w-md flex-col px-4 py-12 sm:py-16">
+      <Link
+        href="/login"
+        className="mb-6 inline-flex w-fit items-center gap-1 text-sm text-neutral-500 hover:text-amber-600 dark:hover:text-amber-400"
+      >
+        <span aria-hidden>←</span> Voltar para login
+      </Link>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight">Criar conta</h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          Rápido, simples e gratuito
+        </p>
+      </div>
+
+      <Form onFinish={handleSubmit} layout="vertical" requiredMark={false}>
+        <Form.Item
+          name="name"
+          label="Nome"
+          rules={[{ required: true, message: 'Informe seu nome' }]}
+        >
+          <Input autoComplete="name" size="large" />
+        </Form.Item>
+
+        <Form.Item
+          name="email"
+          label="E-mail"
+          rules={[
+            { required: true, message: 'Informe seu e-mail' },
+            { type: 'email', message: 'E-mail inválido' },
+          ]}
+        >
+          <Input autoComplete="email" size="large" />
+        </Form.Item>
+
+        <Form.Item
+          name="password"
+          label="Senha"
+          extra="Mínimo de 6 caracteres"
+          rules={[
+            { required: true, message: 'Informe sua senha' },
+            { min: 6, message: 'Mínimo de 6 caracteres' },
+          ]}
+        >
+          <Input.Password autoComplete="new-password" size="large" />
+        </Form.Item>
+
+        <Form.Item className="mb-2">
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={isLoading}
+            block
+            size="large"
           >
-            <Input />
-          </Form.Item>
-          <Form.Item
-            name="email"
-            label="Email"
-            rules={[{ message: 'Please enter your email' }]}
-          >
-            <Input />
-          </Form.Item>
-          <Form.Item
-            name="password"
-            label="Password"
-            rules={[{ message: 'Please enter your password' }]}
-          >
-            <Input.Password />
-          </Form.Item>
-          <Form.Item
-            name="confirmPassword"
-            label="Confirm Password"
-            rules={[{ message: 'Please enter your password' }]}
-          >
-            <Input.Password />
-          </Form.Item>
-          <div className="flex gap-4 mb-0">
-            <Button type="link" action={redirectToLogin} className="flex-1">
-              Go Back
-            </Button>
-            <Form.Item className="flex-1/12 mb-0">
-              <Button
-                type="primary"
-                htmlType="submit"
-                loading={isLoading}
-                className="w-full"
-              >
-                Register
-              </Button>
-            </Form.Item>
-          </div>
-        </Form>
-      </Card>
+            Cadastrar
+          </Button>
+        </Form.Item>
+      </Form>
+
+      <p className="mt-2 text-center text-sm text-neutral-500">
+        Já tem conta?{' '}
+        <Link
+          href="/login"
+          className="font-medium text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
+        >
+          Entrar
+        </Link>
+      </p>
     </div>
   );
 }
